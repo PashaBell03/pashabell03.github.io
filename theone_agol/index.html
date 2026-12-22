@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TheOne | Leasing Insights</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root{--ink:#1f2937;--muted:#718096;--line:#e8edf2;--paper:#f5f7fa;--card:#fff;--navy:#18324b;--teal:#278c87;--gold:#d6a64b;--red:#d66b68}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:var(--navy);color:white;padding:25px max(24px,calc((100% - 1400px)/2));display:flex;align-items:center;justify-content:space-between;gap:20px}
+header h1{font-size:23px;margin:0;font-weight:650;letter-spacing:-.4px}header p{margin:4px 0 0;color:#c7d4df;font-size:13px}.live{font-size:12px;color:#d7e8e7}
+main{max-width:1400px;margin:26px auto;padding:0 24px 40px}.toolbar{display:flex;flex-wrap:wrap;align-items:end;gap:12px;background:var(--card);border:1px solid var(--line);padding:16px;border-radius:12px;margin-bottom:18px}
+label{display:block;color:var(--muted);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px}
+select,button{height:38px;border:1px solid #dce3e9;border-radius:7px;background:white;color:var(--ink);padding:0 11px;font:inherit;min-width:145px}
+button{background:var(--navy);color:white;border:0;cursor:pointer;padding:0 17px}button.secondary{background:#edf2f6;color:var(--navy)}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:17px;min-width:0}
+.kpi-label{color:var(--muted);font-size:12px}.kpi-value{font-size:27px;font-weight:700;letter-spacing:-.8px;margin-top:6px}.kpi-note{font-size:11px;color:var(--muted);margin-top:3px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.chart-card{min-height:300px}.chart-card h2,.table-card h2{font-size:15px;margin:0 0 3px}.sub{color:var(--muted);font-size:12px;margin:0 0 14px}.chart-wrap{height:230px;position:relative}
+.table-card{margin-top:16px}.table-scroll{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line)}th{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted)}td{font-size:13px}.pill{padding:4px 8px;border-radius:20px;background:#eef5f4;color:#26766f;font-size:11px}
+.status{padding:12px 15px;border-radius:8px;background:#fff8e8;color:#775b20;margin-bottom:16px;display:none}.foot{color:var(--muted);font-size:11px;margin-top:15px}
+@media(max-width:950px){.kpis{grid-template-columns:repeat(3,1fr)}}@media(max-width:650px){main{padding:0 13px}.kpis{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}header{padding:20px 16px}.live{display:none}}
+</style>
+</head>
+<body>
+<header><div><h1>TheOne · Leasing Insights</h1><p>Apartment portfolio overview for leasing operations</p></div><div class="live" id="updated">Connecting to live data…</div></header>
+<main>
+<div id="status" class="status"></div>
+<section class="toolbar">
+ <div><label for="availability">Availability</label><select id="availability"><option value="">All statuses</option></select></div>
+ <div><label for="floor">Floor</label><select id="floor"><option value="">All floors</option></select></div>
+ <div><label for="type">Apartment type</label><select id="type"><option value="">All types</option></select></div>
+ <div><label for="view">View</label><select id="view"><option value="">All views</option></select></div>
+ <button id="reset" class="secondary">Reset filters</button>
+ <button id="refresh">Refresh data</button>
+</section>
+<section class="kpis">
+ <div class="card"><div class="kpi-label">Apartments in selection</div><div class="kpi-value" id="k-total">—</div><div class="kpi-note">Units matching filters</div></div>
+ <div class="card"><div class="kpi-label">Available now</div><div class="kpi-value" id="k-now">—</div><div class="kpi-note">Marked “now” in AGOL</div></div>
+ <div class="card"><div class="kpi-label">Available within a month</div><div class="kpi-value" id="k-month">—</div><div class="kpi-note">Marked “in a month”</div></div>
+ <div class="card"><div class="kpi-label">Average asking rent</div><div class="kpi-value" id="k-rent">—</div><div class="kpi-note">All units in selection</div></div>
+ <div class="card"><div class="kpi-label">Average rent / sqft</div><div class="kpi-value" id="k-psf">—</div><div class="kpi-note">Asking rent divided by area</div></div>
+</section>
+<section class="grid">
+ <div class="card chart-card"><h2>Availability mix</h2><p class="sub">How the selected portfolio is currently categorized</p><div class="chart-wrap"><canvas id="availabilityChart"></canvas></div></div>
+ <div class="card chart-card"><h2>Apartment mix</h2><p class="sub">Unit count by bedroom / bathroom configuration</p><div class="chart-wrap"><canvas id="typeChart"></canvas></div></div>
+ <div class="card chart-card"><h2>Average rent by apartment type</h2><p class="sub">Asking rent comparison across unit types</p><div class="chart-wrap"><canvas id="rentTypeChart"></canvas></div></div>
+ <div class="card chart-card"><h2>Availability by floor</h2><p class="sub">Available units versus occupied units on each floor</p><div class="chart-wrap"><canvas id="floorChart"></canvas></div></div>
+ <div class="card chart-card"><h2>Rent versus apartment size</h2><p class="sub">Each dot represents one apartment; useful for spotting outliers</p><div class="chart-wrap"><canvas id="scatterChart"></canvas></div></div>
+ <div class="card chart-card"><h2>Average rent per sqft by type</h2><p class="sub">Compare asking rent relative to apartment size</p><div class="chart-wrap"><canvas id="psfChart"></canvas></div></div>
+</section>
+<section class="card table-card"><h2>Apartment detail</h2><p class="sub">Filtered unit list · showing up to 100 records</p><div class="table-scroll"><table><thead><tr><th>Apartment</th><th>Floor</th><th>Status</th><th>Type</th><th>Size</th><th>Bed / Bath</th><th>View</th><th>Rent</th><th>Rent / sqft</th><th>Concession</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+<div class="foot">Data is read from the public ArcGIS Online hosted feature layer. Metrics are calculated in the browser from the returned records.</div>
+</main>
+<script>
+// 1) Replace this with your public ArcGIS REST layer URL, ending in /FeatureServer/0
+const LAYER_URL = "https://services8.arcgis.com/nGsWM8FNwGWwaJ6e/arcgis/rest/services/TheOne_demo_spaces_03/FeatureServer/0";
+
+const FIELDS = ["P_APPKEY","P_Floor","P_Avail","P_AppType","P_AppSize","P_AppBath","P_AppBed","P_AppView","P_Rent","P_Consess"];
+let allRows = [], charts = {};
+const $ = id => document.getElementById(id);
+const money = n => Number.isFinite(n) ? "$"+Math.round(n).toLocaleString("en-US") : "—";
+const num = v => {const n=Number(v);return v===null||v===undefined||v===""||v==="<Null>"||!Number.isFinite(n)?null:n};
+const clean = v => v===null||v===undefined||v==="<Null>"||v==="" ? "Not specified" : String(v);
+function showError(msg){$("status").style.display="block";$("status").textContent=msg}
+function hideError(){$("status").style.display="none"}
+async function loadData(){
+ if(LAYER_URL.includes("PASTE_YOUR")){showError("Setup needed: paste your public ArcGIS Feature Layer URL into LAYER_URL in this HTML file.");return}
+ $("updated").textContent="Loading live data…";
+ try{
+  let rows=[], offset=0, exceeded=true;
+  while(exceeded){
+   const params=new URLSearchParams({where:"1=1",outFields:FIELDS.join(","),returnGeometry:"false",f:"json",resultOffset:String(offset),resultRecordCount:"2000",orderByFields:"P_Floor,P_APPKEY"});
+   const response=await fetch(LAYER_URL.replace(/\/$/,"")+"/query?"+params.toString());
+   if(!response.ok) throw new Error("HTTP "+response.status);
+   const json=await response.json();
+   if(json.error) throw new Error(json.error.message||"ArcGIS query error");
+   rows=rows.concat((json.features||[]).map(f=>f.attributes));
+   exceeded=!!json.exceededTransferLimit; offset+=2000;
+   if(!json.features||json.features.length===0) exceeded=false;
+  }
+  allRows=rows; hideError(); populateFilters(); render();
+  $("updated").textContent="Live data · Updated "+new Date().toLocaleTimeString();
+ }catch(e){showError("Could not load the ArcGIS layer: "+e.message+". Check that the layer is shared publicly and that the URL ends in /FeatureServer/0.");$("updated").textContent="Data connection unavailable"}
+}
+function unique(field){return [...new Set(allRows.map(r=>clean(r[field])).filter(x=>x!=="Not specified"))].sort((a,b)=>field==="P_Floor"?Number(a)-Number(b):a.localeCompare(b))}
+function fillSelect(id,values){const s=$(id),first=s.options[0];s.innerHTML="";s.appendChild(first);values.forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent=fieldLabel(id,v);s.appendChild(o)})}
+function fieldLabel(id,v){return id==="availability"?({occupied:"Occupied",now:"Available now","in a month":"Available in a month"}[v]||v):v}
+function populateFilters(){fillSelect("availability",unique("P_Avail"));fillSelect("floor",unique("P_Floor"));fillSelect("type",unique("P_AppType"));fillSelect("view",unique("P_AppView"))}
+function filtered(){return allRows.filter(r=>(!$("availability").value||clean(r.P_Avail)===$("availability").value)&&(!$("floor").value||String(r.P_Floor)===$("floor").value)&&(!$("type").value||clean(r.P_AppType)===$("type").value)&&(!$("view").value||clean(r.P_AppView)===$("view").value))}
+function aggregate(rows,key,metric){const m={};rows.forEach(r=>{const k=clean(r[key]);(m[k]??=[]).push(r)});return Object.entries(m).map(([label,items])=>({label,value:metric(items)}))}
+function avg(items,field){const a=items.map(r=>num(r[field])).filter(v=>v!==null);return a.length?a.reduce((x,y)=>x+y,0)/a.length:0}
+function makeChart(id,type,labels,datasets,extra={}){if(charts[id])charts[id].destroy();charts[id]=new Chart($(id),{type,data:{labels,datasets},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:type!=="bar"||datasets.length>1,position:"bottom"}},scales:type==="doughnut"?{}:{x:{grid:{display:false}},y:{beginAtZero:true,grid:{color:"#edf1f4"}}},...extra}})}
+function render(){
+ const rows=filtered(), count=rows.length, now=rows.filter(r=>clean(r.P_Avail)==="now").length, month=rows.filter(r=>clean(r.P_Avail)==="in a month").length;
+ const rent=avg(rows,"P_Rent"), psf=rows.map(r=>num(r.P_Rent)!==null&&num(r.P_AppSize)>0?num(r.P_Rent)/num(r.P_AppSize):null).filter(v=>v!==null);
+ $("k-total").textContent=count.toLocaleString();$("k-now").textContent=now.toLocaleString();$("k-month").textContent=month.toLocaleString();$("k-rent").textContent=money(rent);$("k-psf").textContent=psf.length?"$"+(psf.reduce((a,b)=>a+b,0)/psf.length).toFixed(2):"—";
+ const status=aggregate(rows,"P_Avail",a=>a.length);
+ makeChart("availabilityChart","doughnut",status.map(x=>fieldLabel("availability",x.label)),[{data:status.map(x=>x.value),backgroundColor:["#278c87","#d6a64b","#aab8c5","#d66b68"],borderWidth:0}]);
+ const types=aggregate(rows,"P_AppType",a=>a.length);
+ makeChart("typeChart","bar",types.map(x=>x.label),[{label:"Apartments",data:types.map(x=>x.value),backgroundColor:"#6d91a8",borderRadius:5}]);
+ const rents=aggregate(rows,"P_AppType",a=>Math.round(avg(a,"P_Rent")));
+ makeChart("rentTypeChart","bar",rents.map(x=>x.label),[{label:"Average asking rent",data:rents.map(x=>x.value),backgroundColor:"#278c87",borderRadius:5}]);
+ const floors=[...new Set(rows.map(r=>num(r.P_Floor)).filter(v=>v!==null))].sort((a,b)=>a-b);
+ makeChart("floorChart","bar",floors.map(String),[
+ {label:"Available now",data:floors.map(f=>rows.filter(r=>num(r.P_Floor)===f&&clean(r.P_Avail)==="now").length),backgroundColor:"#278c87",stack:"units"},
+ {label:"Available in a month",data:floors.map(f=>rows.filter(r=>num(r.P_Floor)===f&&clean(r.P_Avail)==="in a month").length),backgroundColor:"#d6a64b",stack:"units"},
+ {label:"Occupied",data:floors.map(f=>rows.filter(r=>num(r.P_Floor)===f&&clean(r.P_Avail)==="occupied").length),backgroundColor:"#cbd5df",stack:"units"}],{scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,beginAtZero:true,grid:{color:"#edf1f4"}}}});
+ const points=rows.map(r=>({x:num(r.P_AppSize),y:num(r.P_Rent)})).filter(p=>p.x!==null&&p.y!==null);
+ makeChart("scatterChart","scatter",[],[{label:"Apartments",data:points,backgroundColor:"#278c87",pointRadius:4}],{scales:{x:{title:{display:true,text:"Apartment size (sqft)"},grid:{color:"#edf1f4"}},y:{title:{display:true,text:"Asking rent ($)"},beginAtZero:false,grid:{color:"#edf1f4"}}}});
+ const psfType=aggregate(rows,"P_AppType",a=>{const v=a.map(r=>num(r.P_Rent)/num(r.P_AppSize)).filter(Number.isFinite);return v.length?Number((v.reduce((x,y)=>x+y,0)/v.length).toFixed(2)):0});
+ makeChart("psfChart","bar",psfType.map(x=>x.label),[{label:"Average rent / sqft",data:psfType.map(x=>x.value),backgroundColor:"#d6a64b",borderRadius:5}]);
+ $("rows").innerHTML=rows.slice(0,100).map(r=>{const size=num(r.P_AppSize),rnt=num(r.P_Rent),rate=size&&rnt?(rnt/size).toFixed(2):"—";return `<tr><td>${clean(r.P_APPKEY)}</td><td>${clean(r.P_Floor)}</td><td><span class="pill">${fieldLabel("availability",clean(r.P_Avail))}</span></td><td>${clean(r.P_AppType)}</td><td>${size?size.toLocaleString():"—"}</td><td>${clean(r.P_AppBed)} / ${clean(r.P_AppBath)}</td><td>${clean(r.P_AppView)}</td><td>${rnt===null?"—":money(rnt)}</td><td>${rate==="—"?"—":"$"+rate}</td><td>${clean(r.P_Consess)}</td></tr>`}).join("");
+ if(!rows.length)$("rows").innerHTML='<tr><td colspan="10">No apartments match these filters.</td></tr>';
+}
+["availability","floor","type","view"].forEach(id=>$(id).addEventListener("change",render));
+$("reset").addEventListener("click",()=>{["availability","floor","type","view"].forEach(id=>$(id).value="");render()});
+$("refresh").addEventListener("click",loadData);
+loadData();
+</script>
+</body>
+</html>
