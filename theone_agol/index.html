@@ -18,7 +18,7 @@ button{background:var(--navy);color:white;border:0;cursor:pointer;padding:0 17px
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:17px;min-width:0}
 .kpi-label{color:var(--muted);font-size:12px}.kpi-value{font-size:27px;font-weight:700;letter-spacing:-.8px;margin-top:6px}.kpi-note{font-size:11px;color:var(--muted);margin-top:3px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.chart-card{min-height:300px}.chart-card h2,.table-card h2{font-size:15px;margin:0 0 3px}.sub{color:var(--muted);font-size:12px;margin:0 0 14px}.chart-wrap{height:230px;position:relative}
-.table-card{margin-top:16px}.table-scroll{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line)}th{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted)}td{font-size:13px}.pill{padding:4px 8px;border-radius:20px;background:#eef5f4;color:#26766f;font-size:11px}
+.table-card{margin-top:16px}.table-scroll{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line)}th{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted)}th button.sort-btn{height:auto;min-width:0;padding:4px 2px;background:transparent;color:var(--muted);border:0;border-radius:3px;font:inherit;font-weight:700;letter-spacing:inherit;text-transform:inherit;cursor:pointer}th button.sort-btn:hover,th button.sort-btn:focus-visible{color:var(--navy);text-decoration:underline}th button.sort-btn .sort-indicator{margin-left:4px;color:var(--navy)}td{font-size:13px}.pill{padding:4px 8px;border-radius:20px;background:#eef5f4;color:#26766f;font-size:11px}
 .status{padding:12px 15px;border-radius:8px;background:#fff8e8;color:#775b20;margin-bottom:16px;display:none}
  .expand-btn{width:28px;height:28px;min-width:28px;padding:0;margin-right:8px;border:1px solid #d7e1e8;border-radius:6px;background:#edf3f6;color:var(--navy);font-size:16px;line-height:1;vertical-align:middle}
 .expand-btn[aria-expanded="true"]{background:var(--navy);color:white;transform:rotate(90deg)}
@@ -57,7 +57,18 @@ button{background:var(--navy);color:white;border:0;cursor:pointer;padding:0 17px
  <div class="card chart-card"><h2>Rent versus apartment size</h2><p class="sub">Each dot represents one apartment; useful for spotting outliers</p><div class="chart-wrap"><canvas id="scatterChart"></canvas></div></div>
  <div class="card chart-card"><h2>Average rent per sqft by type</h2><p class="sub">Compare asking rent relative to apartment size</p><div class="chart-wrap"><canvas id="psfChart"></canvas></div></div>
 </section>
-<section class="card table-card"><h2>Apartment detail</h2><p class="sub">Filtered unit list · showing up to 100 records</p><div class="table-scroll"><table><thead><tr><th>Apartment</th><th>Floor</th><th>Status</th><th>Type</th><th>Size</th><th>Bed / Bath</th><th>View</th><th>Rent</th><th>Rent / sqft</th><th>Concession</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+<section class="card table-card"><h2>Apartment detail</h2><p class="sub">Filtered unit list · showing up to 100 records</p><div class="table-scroll"><table><thead><tr>
+<th><button class="sort-btn" type="button" data-sort="P_APPKEY">Apartment <span class="sort-indicator"></span></button></th>
+<th><button class="sort-btn" type="button" data-sort="P_Floor">Floor <span class="sort-indicator"></span></button></th>
+<th><button class="sort-btn" type="button" data-sort="P_Avail">Status <span class="sort-indicator"></span></button></th>
+<th><button class="sort-btn" type="button" data-sort="P_AppType">Type <span class="sort-indicator"></span></button></th>
+<th><button class="sort-btn" type="button" data-sort="P_AppSize">Size <span class="sort-indicator"></span></button></th>
+<th><button class="sort-btn" type="button" data-sort="bedbath">Bed / Bath <span class="sort-indicator"></span></button></th>
+<th><button class="sort-btn" type="button" data-sort="P_AppView">View <span class="sort-indicator"></span></button></th>
+<th><button class="sort-btn" type="button" data-sort="P_Rent">Rent <span class="sort-indicator"></span></button></th>
+<th><button class="sort-btn" type="button" data-sort="rentpsf">Rent / sqft <span class="sort-indicator"></span></button></th>
+<th><button class="sort-btn" type="button" data-sort="P_Consess">Concession <span class="sort-indicator"></span></button></th>
+</tr></thead><tbody id="rows"></tbody></table></div></section>
 <div class="foot">Data is read from the public ArcGIS Online hosted feature layer. Metrics are calculated in the browser from the returned records.</div>
 </main>
 <script>
@@ -92,6 +103,7 @@ function floorPlanUrl(r){
 }
 
 let allRows = [], charts = {};
+let sortState = { field: "P_APPKEY", direction: "asc" };
 const $ = id => document.getElementById(id);
 const money = n => Number.isFinite(n) ? "$"+Math.round(n).toLocaleString("en-US") : "—";
 const num = v => {const n=Number(v);return v===null||v===undefined||v===""||v==="<Null>"||!Number.isFinite(n)?null:n};
@@ -125,6 +137,28 @@ function filtered(){return allRows.filter(r=>(!$("availability").value||clean(r.
 function aggregate(rows,key,metric){const m={};rows.forEach(r=>{const k=clean(r[key]);(m[k]??=[]).push(r)});return Object.entries(m).map(([label,items])=>({label,value:metric(items)}))}
 function avg(items,field){const a=items.map(r=>num(r[field])).filter(v=>v!==null);return a.length?a.reduce((x,y)=>x+y,0)/a.length:0}
 function makeChart(id,type,labels,datasets,extra={}){if(charts[id])charts[id].destroy();charts[id]=new Chart($(id),{type,data:{labels,datasets},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:type!=="bar"||datasets.length>1,position:"bottom"}},scales:type==="doughnut"?{}:{x:{grid:{display:false}},y:{beginAtZero:true,grid:{color:"#edf1f4"}}},...extra}})}
+function sortValue(r, field){
+ if(field==="bedbath") return [num(r.P_AppBed),num(r.P_AppBath)];
+ if(field==="rentpsf"){const rent=num(r.P_Rent),size=num(r.P_AppSize);return rent!==null&&size>0?rent/size:null;}
+ if(["P_Floor","P_AppSize","P_Rent"].includes(field)) return num(r[field]);
+ return clean(r[field]);
+}
+function compareSortValues(a,b){
+ if(Array.isArray(a)&&Array.isArray(b)){
+  for(let i=0;i<a.length;i++){const c=compareSortValues(a[i],b[i]);if(c!==0)return c;}return 0;
+ }
+ if(a===null||a===undefined)return b===null||b===undefined?0:1;
+ if(b===null||b===undefined)return -1;
+ if(typeof a==="number"&&typeof b==="number")return a-b;
+ return String(a).localeCompare(String(b),undefined,{numeric:true,sensitivity:"base"});
+}
+function updateSortHeaders(){
+ document.querySelectorAll("th button[data-sort]").forEach(btn=>{
+  const active=btn.dataset.sort===sortState.field;
+  btn.querySelector(".sort-indicator").textContent=active?(sortState.direction==="asc"?"▲":"▼"):"↕";
+  btn.parentElement.setAttribute("aria-sort",active?(sortState.direction==="asc"?"ascending":"descending"):"none");
+ });
+}
 function render(){
  const rows=filtered(), count=rows.length, now=rows.filter(r=>clean(r.P_Avail)==="now").length, month=rows.filter(r=>clean(r.P_Avail)==="in a month").length;
  const rent=avg(rows,"P_Rent"), psf=rows.map(r=>num(r.P_Rent)!==null&&num(r.P_AppSize)>0?num(r.P_Rent)/num(r.P_AppSize):null).filter(v=>v!==null);
@@ -145,7 +179,12 @@ function render(){
  const psfType=aggregate(rows,"P_AppType",a=>{const v=a.map(r=>num(r.P_Rent)/num(r.P_AppSize)).filter(Number.isFinite);return v.length?Number((v.reduce((x,y)=>x+y,0)/v.length).toFixed(2)):0});
  makeChart("psfChart","bar",psfType.map(x=>x.label),[{label:"Average rent / sqft",data:psfType.map(x=>x.value),backgroundColor:"#d6a64b",borderRadius:5}]);
  const escapeHtml = value => String(value).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;", "'":"&#39;"}[ch]));
- $("rows").innerHTML=rows.slice(0,100).map((r,i)=>{
+ const tableRows=[...rows].sort((a,b)=>{
+  const c=compareSortValues(sortValue(a,sortState.field),sortValue(b,sortState.field));
+  return sortState.direction==="asc"?c:-c;
+ });
+ updateSortHeaders();
+ $("rows").innerHTML=tableRows.slice(0,100).map((r,i)=>{
   const size=num(r.P_AppSize),rnt=num(r.P_Rent),rate=size&&rnt?(rnt/size).toFixed(2):"—";
   const apartment=clean(r.P_APPKEY), plan=floorPlanUrl(r), safeUrl=escapeHtml(plan);
   const trigger=plan?`<button type="button" class="expand-btn" aria-expanded="false" aria-label="Show floor plan for apartment ${escapeHtml(apartment)}" data-toggle-plan="${i}">›</button>`:"";
@@ -155,6 +194,12 @@ function render(){
  }).join("");
  if(!rows.length)$("rows").innerHTML='<tr><td colspan="10">No apartments match these filters.</td></tr>';
 }
+document.querySelectorAll("th button[data-sort]").forEach(btn=>btn.addEventListener("click",()=>{
+ const field=btn.dataset.sort;
+ if(sortState.field===field) sortState.direction=sortState.direction==="asc"?"desc":"asc";
+ else {sortState.field=field;sortState.direction="asc";}
+ render();
+}));
 ["availability","floor","type","view"].forEach(id=>$(id).addEventListener("change",render));
 $("reset").addEventListener("click",()=>{["availability","floor","type","view"].forEach(id=>$(id).value="");render()});
 $("refresh").addEventListener("click",loadData);
