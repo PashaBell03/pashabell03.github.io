@@ -115,7 +115,7 @@ const FLOOR_PLANS = {
  O:"https://3dgeovis.com/theone_agol/TheOne_fp_O11-33.jpg",
  P:"https://3dgeovis.com/theone_agol/TheOne_fp_P11-33.jpg"
  };
-const REGULAR_PHOTOS = ["https://3dgeovis.com/theone_agol/TheOne_ph_regular_29N_01.jpg", "https://3dgeovis.com/theone_agol/TheOne_ph_regular_29N_02.jpg", "https://3dgeovis.com/theone_agol/TheOne_ph_regular_29N_03.jpg", "https://3dgeovis.com/theone_agol/TheOne_ph_regular_29N_04.jpg", "https://3dgeovis.com/theone_agol/TheOne_ph_regular_29N_05.jpg", "https://3dgeovis.com/theone_agol/TheOne_ph_regular_29N_06.jpg", "https://3dgeovis.com/theone_agol/TheOne_ph_regular_29N_07.jpg", "https://3dgeovis.com/theone_agol/TheOne_ph_regular_29N_08.jpg", "https://3dgeovis.com/theone_agol/TheOne_ph_regular_29N_09.jpg", "https://3dgeovis.com/theone_agol/TheOne_ph_regular_29N_10.jpg"];
+const REGULAR_PHOTOS = ["https://3dgeovis.com/theone_agol/TheOne_ph_regular_29N_01.JPG", "https://3dgeovis.com/theone_agol/TheOne_ph_regular_29N_02.JPG", "https://3dgeovis.com/theone_agol/TheOne_ph_regular_29N_03.JPG", "https://3dgeovis.com/theone_agol/TheOne_ph_regular_29N_04.JPG", "https://3dgeovis.com/theone_agol/TheOne_ph_regular_29N_05.JPG", "https://3dgeovis.com/theone_agol/TheOne_ph_regular_29N_06.JPG", "https://3dgeovis.com/theone_agol/TheOne_ph_regular_29N_07.JPG", "https://3dgeovis.com/theone_agol/TheOne_ph_regular_29N_08.JPG", "https://3dgeovis.com/theone_agol/TheOne_ph_regular_29N_09.JPG", "https://3dgeovis.com/theone_agol/TheOne_ph_regular_29N_10.JPG"];
 const PANORAMA_PHOTOS = {"Kitchen": "https://3dgeovis.com/theone_agol/TheOne_ph_360_29N_kitchen.jpg", "Living room": "https://3dgeovis.com/theone_agol/TheOne_ph_360_29N_livingroom.jpg", "Bedroom": "https://3dgeovis.com/theone_agol/TheOne_ph_360_29N_bedroom.jpg", "Bathroom": "https://3dgeovis.com/theone_agol/TheOne_ph_360_29N_bathroom.jpg"};
 function floorPlanUrl(r){
  const layerUrl=clean(r.P_file_fp);
@@ -276,7 +276,7 @@ function openPanoViewer(url,room){
  $("fullImage").hidden=true;$("panoViewer").style.display="block";
  $("imageModal").classList.add("open");
  if(window.pannellum){
-  activePannellum=pannellum.viewer("panoViewer",{type:"equirectangular",panorama:url,autoLoad:true,showControls:true,compass:false,hotSpotDebug:false});
+  activePannellum=pannellum.viewer("panoViewer",{type:"equirectangular",panorama:url,crossOrigin:"anonymous",autoLoad:true,showControls:true,compass:false,hotSpotDebug:false});
  }else{
   $("panoViewer").innerHTML=`<p style="color:white;padding:30px">360 viewer library could not be loaded. <a style="color:white" href="${url}" target="_blank" rel="noopener">Open ${room} image</a>.</p>`;
  }
