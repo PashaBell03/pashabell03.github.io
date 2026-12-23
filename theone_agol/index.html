@@ -45,9 +45,12 @@ button{background:var(--navy);color:white;border:0;cursor:pointer;padding:0 17px
 @media(max-width:600px){.viewer-modal{padding:8px}.viewer-box{width:100vw;height:85vh}.media-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .foot{color:var(--muted);font-size:11px;margin-top:15px}
 @media(max-width:950px){.kpis{grid-template-columns:repeat(3,1fr)}}@media(max-width:650px){main{padding:0 13px}.kpis{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}header{padding:20px 16px}.live{display:none}}
+
+#version-stamp{position:fixed;top:5px;right:9px;z-index:10000;font-size:9px;line-height:1.2;color:#718096;background:rgba(255,255,255,.82);padding:3px 6px;border-radius:4px;pointer-events:none}
+@media print{#version-stamp{position:absolute}}
 </style>
 </head>
-<body>
+<body>\n<div id="version-stamp">Version: 2026-12-23 11:56 AM ET</div>
 <header><div><h1>TheOne · Leasing Insights</h1><p>Apartment portfolio overview for leasing operations</p></div><div class="live" id="updated">Connecting to live data…</div></header>
 <main>
 <div id="status" class="status"></div>
@@ -116,7 +119,7 @@ const FLOOR_PLANS = {
  P:"https://3dgeovis.com/theone_agol/TheOne_fp_P11-33.jpg"
  };
 const REGULAR_PHOTOS = ["https://3dgeovis.com/theone_agol/TheOne_ph_regular_29N_01.JPG", "https://3dgeovis.com/theone_agol/TheOne_ph_regular_29N_02.JPG", "https://3dgeovis.com/theone_agol/TheOne_ph_regular_29N_03.JPG", "https://3dgeovis.com/theone_agol/TheOne_ph_regular_29N_04.JPG", "https://3dgeovis.com/theone_agol/TheOne_ph_regular_29N_05.JPG", "https://3dgeovis.com/theone_agol/TheOne_ph_regular_29N_06.JPG", "https://3dgeovis.com/theone_agol/TheOne_ph_regular_29N_07.JPG", "https://3dgeovis.com/theone_agol/TheOne_ph_regular_29N_08.JPG", "https://3dgeovis.com/theone_agol/TheOne_ph_regular_29N_09.JPG", "https://3dgeovis.com/theone_agol/TheOne_ph_regular_29N_10.JPG"];
-const PANORAMA_PHOTOS = {"Kitchen": "https://3dgeovis.com/theone_agol/TheOne_ph_360_29N_kitchen.jpg", "Living room": "https://3dgeovis.com/theone_agol/TheOne_ph_360_29N_livingroom.jpg", "Bedroom": "https://3dgeovis.com/theone_agol/TheOne_ph_360_29N_bedroom.jpg", "Bathroom": "https://3dgeovis.com/theone_agol/TheOne_ph_360_29N_bathroom.jpg"};
+const PANORAMA_PHOTOS = {"Kitchen": "https://pashabell03.github.io/theone_agol/TheOne_ph_360_29N_kitchen.jpg", "Living room": "https://pashabell03.github.io/theone_agol/TheOne_ph_360_29N_livingroom.jpg", "Bedroom": "https://pashabell03.github.io/theone_agol/TheOne_ph_360_29N_bedroom.jpg", "Bathroom": "https://pashabell03.github.io/theone_agol/TheOne_ph_360_29N_bathroom.jpg"};
 function floorPlanUrl(r){
  const layerUrl=clean(r.P_file_fp);
  if(layerUrl!=="Not specified" && /^https:\/\//i.test(layerUrl)) return layerUrl;
