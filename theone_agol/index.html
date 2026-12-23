@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TheOne | Leasing Insights</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.css">
+<script src="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js"></script>
 <style>
 :root{--ink:#1f2937;--muted:#718096;--line:#e8edf2;--paper:#f5f7fa;--card:#fff;--navy:#18324b;--teal:#278c87;--gold:#d6a64b;--red:#d66b68}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -21,11 +23,26 @@ button{background:var(--navy);color:white;border:0;cursor:pointer;padding:0 17px
 .table-card{margin-top:16px}.table-scroll{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line)}th{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted)}th button.sort-btn{height:auto;min-width:0;padding:4px 2px;background:transparent;color:var(--muted);border:0;border-radius:3px;font:inherit;font-weight:700;letter-spacing:inherit;text-transform:inherit;cursor:pointer}th button.sort-btn:hover,th button.sort-btn:focus-visible{color:var(--navy);text-decoration:underline}th button.sort-btn .sort-indicator{margin-left:4px;color:var(--navy)}td{font-size:13px}.pill{padding:4px 8px;border-radius:20px;background:#eef5f4;color:#26766f;font-size:11px}
 .status{padding:12px 15px;border-radius:8px;background:#fff8e8;color:#775b20;margin-bottom:16px;display:none}
  .expand-btn{width:28px;height:28px;min-width:28px;padding:0;margin-right:8px;border:1px solid #d7e1e8;border-radius:6px;background:#edf3f6;color:var(--navy);font-size:16px;line-height:1;vertical-align:middle}
-.expand-btn[aria-expanded="true"]{background:var(--navy);color:white;transform:rotate(90deg)}
-.plan-row td{padding:18px;background:#f8fafc;border-bottom:1px solid var(--line)}
-.plan-expanded{width:100%;text-align:center}
-.plan-expanded img{display:block;width:auto;height:auto;max-width:100%;margin:0 auto;object-fit:contain}
-.plan-caption{font-size:12px;color:var(--muted);margin:0 0 12px;text-align:left}
+.expand-btn[aria-expanded="true"]{background:var(--navy);color:white}
+.detail-row td{padding:16px;background:#f8fafc;border-bottom:1px solid var(--line);white-space:normal}
+.detail-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.detail-tab{min-width:0;height:36px;padding:0 15px;background:#e8eef3;color:var(--navy);border:1px solid #d9e2e9}
+.detail-tab[aria-expanded="true"]{background:var(--navy);color:#fff}
+.detail-panel{padding:14px;background:#fff;border:1px solid var(--line);border-radius:9px}
+.detail-panel[hidden]{display:none}
+.plan-preview{display:block;max-width:100%;max-height:620px;width:auto;height:auto;margin:0 auto;object-fit:contain}
+.media-gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:12px}
+.media-thumb{width:100%;height:130px;object-fit:cover;border-radius:7px;cursor:pointer;border:1px solid var(--line);background:#eef2f5}
+.pano-thumb{height:115px}
+.media-item{text-align:center;color:var(--muted);font-size:12px}
+.detail-note{color:var(--muted);font-size:12px;margin:0 0 12px}
+.viewer-modal{position:fixed;inset:0;background:rgba(12,22,32,.92);z-index:9999;display:none;align-items:center;justify-content:center;padding:24px}
+.viewer-modal.open{display:flex}
+.viewer-box{position:relative;width:min(1100px,96vw);height:min(760px,90vh);background:#111;border-radius:10px;overflow:hidden}
+.viewer-box img{display:block;max-width:100%;max-height:100%;margin:auto;object-fit:contain}
+.viewer-close{position:absolute;right:12px;top:12px;z-index:5;min-width:38px;width:38px;height:38px;padding:0;background:#fff;color:#172b3c;font-size:24px}
+#panoViewer{width:100%;height:100%}
+@media(max-width:600px){.viewer-modal{padding:8px}.viewer-box{width:100vw;height:85vh}.media-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .foot{color:var(--muted);font-size:11px;margin-top:15px}
 @media(max-width:950px){.kpis{grid-template-columns:repeat(3,1fr)}}@media(max-width:650px){main{padding:0 13px}.kpis{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}header{padding:20px 16px}.live{display:none}}
 </style>
@@ -71,6 +88,9 @@ button{background:var(--navy);color:white;border:0;cursor:pointer;padding:0 17px
 </tr></thead><tbody id="rows"></tbody></table></div></section>
 <div class="foot">Data is read from the public ArcGIS Online hosted feature layer. Metrics are calculated in the browser from the returned records.</div>
 </main>
+<div class="viewer-modal" id="imageModal" role="dialog" aria-modal="true" aria-label="Photo viewer">
+ <div class="viewer-box"><button class="viewer-close" type="button" data-close-viewer aria-label="Close">×</button><img id="fullImage" alt="Apartment photo" hidden><div id="panoViewer"></div></div>
+</div>
 <script>
 // 1) Replace this with your public ArcGIS REST layer URL, ending in /FeatureServer/0
 const LAYER_URL = "https://services8.arcgis.com/nGsWM8FNwGWwaJ6e/arcgis/rest/services/TheOne_demo_spaces_03/FeatureServer/0";
@@ -94,7 +114,9 @@ const FLOOR_PLANS = {
  N:"https://3dgeovis.com/theone_agol/TheOne_fp_N11-33.jpg",
  O:"https://3dgeovis.com/theone_agol/TheOne_fp_O11-33.jpg",
  P:"https://3dgeovis.com/theone_agol/TheOne_fp_P11-33.jpg"
-};
+ };
+const REGULAR_PHOTOS = ["https://3dgeovis.com/theone_agol/TheOne_ph_regular_29N_01.jpg", "https://3dgeovis.com/theone_agol/TheOne_ph_regular_29N_02.jpg", "https://3dgeovis.com/theone_agol/TheOne_ph_regular_29N_03.jpg", "https://3dgeovis.com/theone_agol/TheOne_ph_regular_29N_04.jpg", "https://3dgeovis.com/theone_agol/TheOne_ph_regular_29N_05.jpg", "https://3dgeovis.com/theone_agol/TheOne_ph_regular_29N_06.jpg", "https://3dgeovis.com/theone_agol/TheOne_ph_regular_29N_07.jpg", "https://3dgeovis.com/theone_agol/TheOne_ph_regular_29N_08.jpg", "https://3dgeovis.com/theone_agol/TheOne_ph_regular_29N_09.jpg", "https://3dgeovis.com/theone_agol/TheOne_ph_regular_29N_10.jpg"];
+const PANORAMA_PHOTOS = {"Kitchen": "https://3dgeovis.com/theone_agol/TheOne_ph_360_29N_kitchen.jpg", "Living room": "https://3dgeovis.com/theone_agol/TheOne_ph_360_29N_livingroom.jpg", "Bedroom": "https://3dgeovis.com/theone_agol/TheOne_ph_360_29N_bedroom.jpg", "Bathroom": "https://3dgeovis.com/theone_agol/TheOne_ph_360_29N_bathroom.jpg"};
 function floorPlanUrl(r){
  const layerUrl=clean(r.P_file_fp);
  if(layerUrl!=="Not specified" && /^https:\/\//i.test(layerUrl)) return layerUrl;
@@ -187,9 +209,21 @@ function render(){
  $("rows").innerHTML=tableRows.slice(0,100).map((r,i)=>{
   const size=num(r.P_AppSize),rnt=num(r.P_Rent),rate=size&&rnt?(rnt/size).toFixed(2):"—";
   const apartment=clean(r.P_APPKEY), plan=floorPlanUrl(r), safeUrl=escapeHtml(plan);
-  const trigger=plan?`<button type="button" class="expand-btn" aria-expanded="false" aria-label="Show floor plan for apartment ${escapeHtml(apartment)}" data-toggle-plan="${i}">›</button>`:"";
+  const trigger=`<button type="button" class="expand-btn" aria-expanded="false" aria-label="Show details for apartment ${escapeHtml(apartment)}" data-toggle-detail="${i}">›</button>`;
   const mainRow=`<tr><td>${trigger}${escapeHtml(apartment)}</td><td>${escapeHtml(clean(r.P_Floor))}</td><td><span class="pill">${escapeHtml(fieldLabel("availability",clean(r.P_Avail)))}</span></td><td>${escapeHtml(clean(r.P_AppType))}</td><td>${size?size.toLocaleString():"—"}</td><td>${escapeHtml(clean(r.P_AppBed))} / ${escapeHtml(clean(r.P_AppBath))}</td><td>${escapeHtml(clean(r.P_AppView))}</td><td>${rnt===null?"—":money(rnt)}</td><td>${rate==="—"?"—":"$"+rate}</td><td>${escapeHtml(clean(r.P_Consess))}</td></tr>`;
-  const detailRow=plan?`<tr class="plan-row" id="plan-row-${i}" hidden><td colspan="10"><div class="plan-expanded"><p class="plan-caption">Apartment ${escapeHtml(apartment)} · Floor plan</p><img src="${safeUrl}" alt="Floor plan for apartment ${escapeHtml(apartment)}" loading="lazy"><p class="plan-caption"><a href="${safeUrl}" target="_blank" rel="noopener">Open original image in a new tab</a></p></div></td></tr>`:"";
+  const regularGallery=REGULAR_PHOTOS.map((url,n)=>`<div class="media-item"><img class="media-thumb" src="${url}" alt="Apartment photo ${n+1}" loading="lazy" data-open-image="${url}"><div>Photo ${n+1}</div></div>`).join("");
+  const panoGallery=Object.entries(PANORAMA_PHOTOS).map(([room,url])=>`<div class="media-item"><img class="media-thumb pano-thumb" src="${url}" alt="${room} 360 panorama" loading="lazy" data-open-pano="${url}" data-room="${room}"><div>${room}</div></div>`).join("");
+  const planContent=plan?`<img class="plan-preview" src="${safeUrl}" alt="Floor plan for apartment ${escapeHtml(apartment)}" loading="lazy"><p class="detail-note"><a href="${safeUrl}" target="_blank" rel="noopener">Open floor plan full size ↗</a></p>`:`<p class="detail-note">No floor plan is configured for this apartment.</p>`;
+  const detailRow=`<tr class="detail-row" id="detail-row-${i}" hidden><td colspan="10">
+   <div class="detail-tabs">
+    <button type="button" class="detail-tab" data-detail-tab="plan" data-row="${i}" aria-expanded="false">Floor plan</button>
+    <button type="button" class="detail-tab" data-detail-tab="photos" data-row="${i}" aria-expanded="false">Photos</button>
+    <button type="button" class="detail-tab" data-detail-tab="panos" data-row="${i}" aria-expanded="false">360 photos</button>
+   </div>
+   <div class="detail-panel" id="panel-${i}-plan" hidden>${planContent}</div>
+   <div class="detail-panel" id="panel-${i}-photos" hidden><p class="detail-note">Select a photo to view it full size.</p><div class="media-gallery">${regularGallery}</div></div>
+   <div class="detail-panel" id="panel-${i}-panos" hidden><p class="detail-note">Select a room to open its interactive 360° panorama. Drag to look around and use the mouse wheel or touch to zoom.</p><div class="media-gallery">${panoGallery}</div></div>
+  </td></tr>`;
   return mainRow+detailRow;
  }).join("");
  if(!rows.length)$("rows").innerHTML='<tr><td colspan="10">No apartments match these filters.</td></tr>';
@@ -204,16 +238,56 @@ document.querySelectorAll("th button[data-sort]").forEach(btn=>btn.addEventListe
 $("reset").addEventListener("click",()=>{["availability","floor","type","view"].forEach(id=>$(id).value="");render()});
 $("refresh").addEventListener("click",loadData);
 $("rows").addEventListener("click",e=>{
- const btn=e.target.closest("button[data-toggle-plan]");
- if(!btn) return;
- const detail=$("plan-row-"+btn.dataset.togglePlan);
- if(!detail) return;
- const opening=detail.hidden;
- detail.hidden=!opening;
- btn.setAttribute("aria-expanded",String(opening));
- btn.setAttribute("aria-label",(opening?"Hide":"Show")+" floor plan");
- btn.textContent=opening?"⌄":"›";
+ const toggle=e.target.closest("button[data-toggle-detail]");
+ if(toggle){
+  const detail=$("detail-row-"+toggle.dataset.toggleDetail);
+  if(!detail)return;
+  const opening=detail.hidden;
+  detail.hidden=!opening;
+  toggle.setAttribute("aria-expanded",String(opening));
+  toggle.setAttribute("aria-label",(opening?"Hide":"Show")+" apartment details");
+  toggle.textContent=opening?"⌄":"›";
+  return;
+ }
+ const tab=e.target.closest("button[data-detail-tab]");
+ if(tab){
+  const row=tab.dataset.row, key=tab.dataset.detailTab;
+  ["plan","photos","panos"].forEach(k=>{
+   const active=k===key;
+   $("panel-"+row+"-"+k).hidden=!active;
+   const b=document.querySelector(`button[data-detail-tab="${k}"][data-row="${row}"]`);
+   b.setAttribute("aria-expanded",String(active));
+  });
+  return;
+ }
+ const photo=e.target.closest("img[data-open-image]");
+ if(photo){openImageViewer(photo.dataset.openImage);return}
+ const pano=e.target.closest("img[data-open-pano]");
+ if(pano){openPanoViewer(pano.dataset.openPano,pano.dataset.room);return}
 });
+let activePannellum=null;
+function openImageViewer(url){
+ closeViewer();
+ $("fullImage").src=url;$("fullImage").hidden=false;$("panoViewer").style.display="none";
+ $("imageModal").classList.add("open");
+}
+function openPanoViewer(url,room){
+ closeViewer();
+ $("fullImage").hidden=true;$("panoViewer").style.display="block";
+ $("imageModal").classList.add("open");
+ if(window.pannellum){
+  activePannellum=pannellum.viewer("panoViewer",{type:"equirectangular",panorama:url,autoLoad:true,showControls:true,compass:false,hotSpotDebug:false});
+ }else{
+  $("panoViewer").innerHTML=`<p style="color:white;padding:30px">360 viewer library could not be loaded. <a style="color:white" href="${url}" target="_blank" rel="noopener">Open ${room} image</a>.</p>`;
+ }
+}
+function closeViewer(){
+ if(activePannellum){activePannellum.destroy();activePannellum=null}
+ $("fullImage").src="";$("fullImage").hidden=true;$("panoViewer").innerHTML="";$("panoViewer").style.display="none";
+}
+document.querySelectorAll("[data-close-viewer]").forEach(b=>b.addEventListener("click",()=>{$("imageModal").classList.remove("open");closeViewer()}));
+$("imageModal").addEventListener("click",e=>{if(e.target.id==="imageModal"){$("imageModal").classList.remove("open");closeViewer()}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){$("imageModal").classList.remove("open");closeViewer()}});
 loadData();
 </script>
 </body>
