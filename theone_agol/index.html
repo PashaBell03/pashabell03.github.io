@@ -50,7 +50,7 @@ button{background:var(--navy);color:white;border:0;cursor:pointer;padding:0 17px
 @media print{#version-stamp{position:absolute}}
 </style>
 </head>
-<body>\n<div id="version-stamp">Version: 2026-12-23 11:56 AM ET</div>
+<body>\n<div id="version-stamp">Version: 2026-12-23 12:04 PM ET</div>
 <header><div><h1>TheOne · Leasing Insights</h1><p>Apartment portfolio overview for leasing operations</p></div><div class="live" id="updated">Connecting to live data…</div></header>
 <main>
 <div id="status" class="status"></div>
@@ -119,7 +119,7 @@ const FLOOR_PLANS = {
  P:"https://3dgeovis.com/theone_agol/TheOne_fp_P11-33.jpg"
  };
 const REGULAR_PHOTOS = ["https://3dgeovis.com/theone_agol/TheOne_ph_regular_29N_01.JPG", "https://3dgeovis.com/theone_agol/TheOne_ph_regular_29N_02.JPG", "https://3dgeovis.com/theone_agol/TheOne_ph_regular_29N_03.JPG", "https://3dgeovis.com/theone_agol/TheOne_ph_regular_29N_04.JPG", "https://3dgeovis.com/theone_agol/TheOne_ph_regular_29N_05.JPG", "https://3dgeovis.com/theone_agol/TheOne_ph_regular_29N_06.JPG", "https://3dgeovis.com/theone_agol/TheOne_ph_regular_29N_07.JPG", "https://3dgeovis.com/theone_agol/TheOne_ph_regular_29N_08.JPG", "https://3dgeovis.com/theone_agol/TheOne_ph_regular_29N_09.JPG", "https://3dgeovis.com/theone_agol/TheOne_ph_regular_29N_10.JPG"];
-const PANORAMA_PHOTOS = {"Kitchen": "https://pashabell03.github.io/theone_agol/TheOne_ph_360_29N_kitchen.jpg", "Living room": "https://pashabell03.github.io/theone_agol/TheOne_ph_360_29N_livingroom.jpg", "Bedroom": "https://pashabell03.github.io/theone_agol/TheOne_ph_360_29N_bedroom.jpg", "Bathroom": "https://pashabell03.github.io/theone_agol/TheOne_ph_360_29N_bathroom.jpg"};
+const PANORAMA_PHOTOS = {"Kitchen": "https://raw.githubusercontent.com/pashabell03/pashabell03.github.io/main/theone_agol/TheOne_ph_360_29N_kitchen.jpg", "Living room": "https://raw.githubusercontent.com/pashabell03/pashabell03.github.io/main/theone_agol/TheOne_ph_360_29N_livingroom.jpg", "Bedroom": "https://raw.githubusercontent.com/pashabell03/pashabell03.github.io/main/theone_agol/TheOne_ph_360_29N_bedroom.jpg", "Bathroom": "https://raw.githubusercontent.com/pashabell03/pashabell03.github.io/main/theone_agol/TheOne_ph_360_29N_bathroom.jpg"};
 function floorPlanUrl(r){
  const layerUrl=clean(r.P_file_fp);
  if(layerUrl!=="Not specified" && /^https:\/\//i.test(layerUrl)) return layerUrl;
